@@ -89,7 +89,7 @@ const handler: Handler = async (req, res) => {
       let error = 'OpenRouteService request failed';
       if (status === 401 || status === 403) error = 'ORS API key rejected';
       else if (status === 429) error = 'ORS rate limit exceeded — please try again shortly';
-      else if (status === 400) error = 'Invalid isochrone request';
+      else if (status === 400) error = 'Invalid isochrone request (the range may exceed OpenRouteService plan limits — try a smaller time/distance)';
       else if (status >= 500) error = 'Isochrone service is temporarily unavailable';
       console.error(`ORS isochrone error [${status}]: ${text}`);
       const outStatus = status === 429 ? 429 : status >= 500 ? 503 : 502;
