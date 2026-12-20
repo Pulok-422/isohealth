@@ -3,6 +3,8 @@
 
 type Handler = (req: any, res: any) => Promise<any>;
 
+// api.openrouteservice.org was retired (HTTP 410); the service now lives on api.heigit.org.
+const ORS_BASE_URL = (process.env.ORS_BASE_URL || 'https://api.heigit.org/openrouteservice').replace(/\/+$/, '');
 const ALLOWED_PROFILES = new Set(['foot-walking', 'cycling-regular', 'driving-car']);
 const MAX_TIME_SECONDS = 60 * 60 * 2; // 2h
 const MAX_DISTANCE_METERS = 50_000;
@@ -68,7 +70,7 @@ const handler: Handler = async (req, res) => {
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let orsRes: Response;
     try {
-      orsRes = await fetch(`https://api.openrouteservice.org/v2/isochrones/${profile}`, {
+      orsRes = await fetch(`${ORS_BASE_URL}/v2/isochrones/${profile}`, {
         method: 'POST',
         headers: { Authorization: ORS_API_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({

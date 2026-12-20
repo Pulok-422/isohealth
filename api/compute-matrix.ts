@@ -2,6 +2,8 @@
 
 type Handler = (req: any, res: any) => Promise<any>;
 
+// api.openrouteservice.org was retired (HTTP 410); the service now lives on api.heigit.org.
+const ORS_BASE_URL = (process.env.ORS_BASE_URL || 'https://api.heigit.org/openrouteservice').replace(/\/+$/, '');
 const ALLOWED_PROFILES = new Set(['foot-walking', 'cycling-regular', 'driving-car']);
 const MAX_DESTINATIONS = 25;
 const REQUEST_TIMEOUT_MS = 25_000;
@@ -68,7 +70,7 @@ const handler: Handler = async (req, res) => {
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let orsRes: Response;
     try {
-      orsRes = await fetch(`https://api.openrouteservice.org/v2/matrix/${profile}`, {
+      orsRes = await fetch(`${ORS_BASE_URL}/v2/matrix/${profile}`, {
         method: 'POST',
         headers: { Authorization: ORS_API_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({
