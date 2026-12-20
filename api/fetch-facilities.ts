@@ -82,16 +82,25 @@ type ProviderResult = {
   attempt: ProviderAttempt;
 };
 
-const OVERPASS_ENDPOINTS = [
-  'https://overpass.private.coffee/api/interpreter',
+const DEFAULT_OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-] as const;
+  'https://overpass.osm.jp/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter',
+];
+
+// Override with OVERPASS_ENDPOINTS=url1,url2,... (e.g. to put a paid/private instance first).
+const OVERPASS_ENDPOINTS: string[] = (process.env.OVERPASS_ENDPOINTS || '')
+  .split(',')
+  .map((u) => u.trim())
+  .filter(Boolean);
+if (OVERPASS_ENDPOINTS.length === 0) OVERPASS_ENDPOINTS.push(...DEFAULT_OVERPASS_ENDPOINTS);
 
 const MAX_FACILITIES = 1000;
 const DEDUPE_TOLERANCE_METERS = 15;
-const PROVIDER_TIMEOUT_MS = 18_000;
-const TOTAL_TIMEOUT_MS = 52_000;
+const PROVIDER_TIMEOUT_MS = 20_000;
+const TOTAL_TIMEOUT_MS = 55_000;
 
 function createRequestId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -150,7 +159,7 @@ function buildFacilityQuery(
   radius: number,
 ): string {
   return `
-[out:json][timeout:15];
+[out:json][timeout:25];
 (
   nwr["amenity"~"^(hospital|clinic|pharmacy|doctors|dentist)$"](around:${radius},${lat},${lon});
   nwr["healthcare"~"^(hospital|clinic|pharmacy|doctor|doctors|centre|health_centre|dentist|laboratory)$"](around:${radius},${lat},${lon});
@@ -617,7 +626,13 @@ const handler: Handler = async (req, res) => {
   let providerUsed = '';
   let rawResponse: RawOverpassResponse | null = null;
 
-  for (const endpoint of OVERPASS_ENDPOINTS) {
+  const startIndex = Math.floor(Math.random() * OVERPASS_ENDPOINTS.length);
+  const orderedEndpoints = [
+    ...OVERPASS_ENDPOINTS.slice(startIndex),
+    ...OVERPASS_ENDPOINTS.slice(0, startIndex),
+  ];
+
+  for (const endpoint of orderedEndpoints) {
     const elapsed = Date.now() - requestStartedAt;
     const remaining = TOTAL_TIMEOUT_MS - elapsed;
 
@@ -677,7 +692,13 @@ const handler: Handler = async (req, res) => {
       code,
       error: rateLimited
         ? 'The OpenStreetMap facility service is rate-limited. Please try again shortly.'
-        : 'The OpenStreetMap facility service is temporarily unavailable.',
+        : `The OpenStreetMap facility service is temporarily unavailable. ${attempts
+            .map((a) => {
+              let host = a.provider;
+              try { host = new URL(a.provider).host; } catch { /* keep raw */ }
+              return `${host}: ${a.message || a.outcome}`;
+            })
+            .join('; ')}`,
       requestId,
       attempts,
     });

@@ -13,11 +13,19 @@ export const config = {
   maxDuration: 30,
 };
 
-const OVERPASS_ENDPOINTS = [
-  'https://overpass.private.coffee/api/interpreter',
+const DEFAULT_OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-] as const;
+  'https://overpass.osm.jp/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter',
+];
+
+const OVERPASS_ENDPOINTS: string[] = (process.env.OVERPASS_ENDPOINTS || '')
+  .split(',')
+  .map((u) => u.trim())
+  .filter(Boolean);
+if (OVERPASS_ENDPOINTS.length === 0) OVERPASS_ENDPOINTS.push(...DEFAULT_OVERPASS_ENDPOINTS);
 
 const HEALTH_QUERY = `
 [out:json][timeout:5];
