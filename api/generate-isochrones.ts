@@ -86,11 +86,30 @@ const handler: Handler = async (req, res) => {
     if (!orsRes.ok) {
       const text = await orsRes.text().catch(() => '');
       const status = orsRes.status;
-      let error = 'OpenRouteService request failed';
+
+      // ORS returns { error: { code, message } } (or { error: "..." }) — surface it.
+      let orsCode: number | undefined;
+      let orsMessage = '';
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed?.error && typeof parsed.error === 'object') {
+          orsCode = parsed.error.code;
+          orsMessage = String(parsed.error.message || '');
+        } else if (typeof parsed?.error === 'string') {
+          orsMessage = parsed.error;
+        }
+      } catch {
+        orsMessage = text.slice(0, 200);
+      }
+
+      let error = `OpenRouteService request failed (HTTP ${status}${orsCode ? `, code ${orsCode}` : ''})${orsMessage ? `: ${orsMessage}` : ''}`;
       if (status === 401 || status === 403) error = 'ORS API key rejected';
       else if (status === 429) error = 'ORS rate limit exceeded — please try again shortly';
-      else if (status === 400) error = 'Invalid isochrone request (the range may exceed OpenRouteService plan limits — try a smaller time/distance)';
-      else if (status >= 500) error = 'Isochrone service is temporarily unavailable';
+      else if (status === 404 || orsCode === 2010) {
+        error = 'No road or path found near that point (ORS searches within ~350 m). Click closer to a road or footpath.';
+      } else if (status === 400) {
+        error = `Invalid isochrone request${orsMessage ? `: ${orsMessage}` : ' (the range may exceed OpenRouteService plan limits — try a smaller time/distance)'}`;
+      } else if (status >= 500) error = 'Isochrone service is temporarily unavailable';
       console.error(`ORS isochrone error [${status}]: ${text}`);
       const outStatus = status === 429 ? 429 : status >= 500 ? 503 : 502;
       return res.status(outStatus).json({ success: false, error });
