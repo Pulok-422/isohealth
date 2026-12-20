@@ -6,9 +6,10 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import 'leaflet.markercluster';
 import { useAppState } from '@/context/AppContext';
-import { Layers } from 'lucide-react';
+import { AlertTriangle, Layers, X } from 'lucide-react';
 import { MapLegend } from '@/components/MapLegend';
-import type { Facility, FacilityType } from '@/types/health';
+import type { Facility } from '@/types/health';
+import { FACILITY_TYPE_LABELS, facilityColor } from '@/lib/facilityStyles';
 
 const ISOCHRONE_COLORS = [
   'rgba(255, 245, 157, 0.60)',
@@ -42,27 +43,15 @@ const BASEMAPS: Record<'light' | 'osm' | 'satellite', BasemapDef> = {
   satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', label: 'Satellite', attribution: 'Tiles &copy; Esri', maxNativeZoom: 19 },
 };
 
-const TYPE_ICONS: Record<FacilityType, string> = {
-  hospital: '🏥',
-  clinic: '⚕️',
-  pharmacy: '💊',
-  doctors: '👨‍⚕️',
-  dentist: '🦷',
-  laboratory: '🧪',
-  healthcare: '+',
-};
-
 function createFacilityIcon(facility: Facility) {
-  const emoji = TYPE_ICONS[facility.type] || '⚕️';
-  const isUploaded = facility.source === 'Uploaded';
-  const border = isUploaded
-    ? 'border: 2px dashed hsl(38, 90%, 55%);'
-    : 'border: 2px solid hsl(210, 80%, 45%);';
+  const color = facilityColor(facility.type);
+  // 22px hit area around a 14px dot keeps it easy to tap on touch screens.
   return L.divIcon({
-    html: `<div style="font-size:18px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:white;border-radius:50%;${border}box-shadow:0 2px 6px rgba(0,0,0,0.15);font-weight:700;color:hsl(210,80%,35%);">${emoji}</div>`,
-    className: '',
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
+    html: `<span class="facility-dot" style="background:${color};"></span>`,
+    className: 'facility-dot-wrap',
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+    popupAnchor: [0, -9],
   });
 }
 
@@ -100,7 +89,7 @@ function buildFacilityPopupHtml(f: Facility) {
   const rows: [string, string | null | undefined][] = [
     ['Source', f.source + (f.osmType ? ` (${f.osmType}/${f.osmId})` : '')],
     ['Minimum travel band', f.minimumBandLabel ?? null],
-    ['Road travel time', formatSeconds(f.travelDurationSeconds)],
+    ['Road travel time', formatSeconds(f.travelDurationSeconds) ?? (f.matrixEvaluated ? 'No route found' : 'Not calculated')],
     ['Road travel distance', formatMeters(f.travelDistanceMeters)],
     ['Straight-line distance', formatMeters(f.straightLineDistanceMeters)],
     ['Operator', f.operator ?? null],
@@ -118,15 +107,20 @@ function buildFacilityPopupHtml(f: Facility) {
     )
     .join('');
 
-  return `<div style="min-width:220px;max-width:280px;font-size:13px;line-height:1.45;">
-    <div style="font-weight:700;font-size:14px;color:#0f172a;">${escapeHtml(f.name)}</div>
-    <div style="margin:3px 0 8px 0;">
-      <span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;background:rgba(37,99,235,0.10);color:#1d4ed8;font-size:11px;font-weight:600;text-transform:capitalize;">
-        ${escapeHtml(f.type)}
+  const color = facilityColor(f.type);
+  const typeLabel = FACILITY_TYPE_LABELS[f.type] ?? f.type;
+
+  return `<div class="facility-popup">
+    <div class="facility-popup-name">${escapeHtml(f.name)}</div>
+    ${f.localName ? `<div class="facility-popup-local">${escapeHtml(f.localName)}</div>` : ''}
+    <div style="margin:5px 0 8px 0;">
+      <span style="display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:9999px;background:${color}1a;color:${color};font-size:11px;font-weight:600;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:${color};"></span>
+        ${escapeHtml(typeLabel)}
       </span>
     </div>
     <div style="display:flex;flex-direction:column;gap:5px;">${rowHtml}</div>
-    <div style="margin-top:6px;font-size:11px;color:#94a3b8;">${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}</div>
+    <div style="margin-top:8px;font-size:11px;color:#94a3b8;">${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}</div>
   </div>`;
 }
 
@@ -202,7 +196,7 @@ function ClusteredFacilityMarkers({ facilities }: { facilities: Facility[] }) {
 
     facilities.forEach((f) => {
       const marker = L.marker([f.lat, f.lon], { icon: createFacilityIcon(f) });
-      marker.bindPopup(buildFacilityPopupHtml(f));
+      marker.bindPopup(buildFacilityPopupHtml(f), { maxWidth: 300, minWidth: 200, autoPanPadding: [24, 24] });
       layer.addLayer(marker);
     });
 
@@ -357,6 +351,33 @@ function FloatingMapControl({
   );
 }
 
+function AnalysisErrorBanner() {
+  const { state, dispatch } = useAppState();
+  if (!state.analysisError || state.isAnalyzing) return null;
+  return (
+    <div
+      role="alert"
+      className="absolute top-3 left-1/2 -translate-x-1/2 z-[1100] w-[min(92%,520px)] bg-card border border-destructive/40 rounded-lg shadow-lg p-3 flex items-start gap-3"
+    >
+      <AlertTriangle className="w-4 h-4 mt-0.5 text-destructive shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold text-foreground">Analysis failed</div>
+        <div className="text-xs text-muted-foreground mt-0.5 break-words max-h-24 overflow-y-auto">
+          {state.analysisError}
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-label="Dismiss error"
+        onClick={() => dispatch({ type: 'SET_ANALYSIS_ERROR', payload: null })}
+        className="p-1 rounded hover:bg-secondary text-muted-foreground shrink-0"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
 export function HealthMap() {
   const { state } = useAppState();
   const [basemap, setBasemap] = useState<keyof typeof BASEMAPS>('light');
@@ -381,13 +402,18 @@ export function HealthMap() {
 
       <FloatingMapControl basemap={basemap} setBasemap={setBasemap} />
       <MapLegend />
+      <AnalysisErrorBanner />
 
       {state.isAnalyzing && (
-        <div className="absolute inset-0 bg-background/40 backdrop-blur-sm flex items-center justify-center z-[1000]">
-          <div className="glass-panel p-6 flex flex-col items-center gap-3">
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute inset-0 bg-background/40 backdrop-blur-[2px] flex items-center justify-center z-[1200] cursor-progress"
+        >
+          <div className="glass-panel p-6 flex flex-col items-center gap-3 text-center max-w-[260px]">
             <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
             <span className="text-sm font-medium text-foreground">Analyzing accessibility…</span>
-            <span className="text-xs text-muted-foreground">Finding nearby healthcare facilities</span>
+            <span className="text-xs text-muted-foreground">Generating travel areas, then finding nearby healthcare facilities. This can take up to a minute.</span>
           </div>
         </div>
       )}

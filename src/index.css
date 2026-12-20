@@ -208,3 +208,52 @@
   font-size: 12px !important;
   font-weight: 600 !important;
 }
+
+
+/* Facility dots */
+.facility-dot-wrap {
+  background: transparent !important;
+  border: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.facility-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.4);
+  transition: transform 0.12s ease;
+}
+
+.facility-dot-wrap:hover .facility-dot {
+  transform: scale(1.35);
+}
+
+/* Facility popups */
+.facility-popup {
+  min-width: 200px;
+  max-width: min(280px, 70vw);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.facility-popup-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.facility-popup-local {
+  font-size: 12px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px !important;
+}
