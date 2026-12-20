@@ -19,12 +19,12 @@ export function MapLegend() {
   const [collapsed, setCollapsed] = useState(false);
 
   const rangeValues = useMemo(() => {
-    const features = state.analysisResult?.isochrones?.features || [];
+    const features = (state.analysisResult?.isochrones ?? state.previewIsochrones)?.features || [];
     const values = features
       .map((f: any) => Number(f.properties?.value))
       .filter((v) => Number.isFinite(v) && v > 0);
     return [...new Set(values)].sort((a, b) => a - b);
-  }, [state.analysisResult]);
+  }, [state.analysisResult, state.previewIsochrones]);
 
   const facilityCounts = useMemo(() => {
     const counts: Record<string, number> = {};

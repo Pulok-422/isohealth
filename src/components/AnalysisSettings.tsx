@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAppState } from '@/context/AppContext';
 import { useAnalysis } from '@/hooks/useAnalysis';
+import { bandColor } from '@/lib/isochroneStyles';
 
 import type {
   AnalysisType,
@@ -180,6 +181,11 @@ export function AnalysisSettings() {
                 targetValue,
               );
 
+            const activeSorted = [...thresholds].sort((a, b) => a - b);
+            const swatch = isActive
+              ? bandColor(activeSorted.indexOf(targetValue), activeSorted.length)
+              : null;
+
             return (
               <button
                 key={value}
@@ -219,12 +225,18 @@ export function AnalysisSettings() {
                     ),
                   });
                 }}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
                   isActive
                     ? 'bg-primary/10 text-primary border-primary/30'
                     : 'bg-secondary text-muted-foreground border-border hover:text-foreground'
                 }`}
               >
+                {swatch && (
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-white shadow-sm"
+                    style={{ backgroundColor: swatch }}
+                  />
+                )}
                 {value}{' '}
                 {state.analysisType ===
                 'time'
@@ -238,7 +250,10 @@ export function AnalysisSettings() {
 
       {state.analysisPoint ? (
         <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/5 border border-primary/15">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+          <svg width="10" height="13" viewBox="0 0 34 44" aria-hidden="true" className="shrink-0">
+            <path d="M17 1C8.2 1 1.5 7.6 1.5 15.8C1.5 26.5 13 38.5 16 42.6a1.2 1.2 0 0 0 2 0C21 38.5 32.5 26.5 32.5 15.8C32.5 7.6 25.8 1 17 1Z" fill="#e11d48" />
+            <circle cx="17" cy="15.5" r="5.5" fill="#fff" />
+          </svg>
 
           <span className="text-[11px] font-medium text-primary">
             Selected location

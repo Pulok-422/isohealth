@@ -1044,6 +1044,12 @@ export function useAnalysis() {
               },
             );
 
+          // Show the travel areas immediately; facilities are filled in afterwards.
+          dispatch({
+            type: 'SET_PREVIEW_ISOCHRONES',
+            payload: isochrones,
+          });
+
           const bands =
             sortIsochroneBands(
               isochrones,

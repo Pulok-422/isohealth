@@ -51,15 +51,15 @@ const selectedLocationIcon = L.divIcon({
   html: `<div class="origin-pin">
     <span class="origin-pin-pulse"></span>
     <span class="origin-pin-shadow"></span>
-    <svg class="origin-pin-svg" width="34" height="44" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M17 1C8.2 1 1.5 7.6 1.5 15.8C1.5 26.5 13 38.5 16 42.6a1.2 1.2 0 0 0 2 0C21 38.5 32.5 26.5 32.5 15.8C32.5 7.6 25.8 1 17 1Z" fill="#e11d48" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+    <svg class="origin-pin-svg" width="22" height="29" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M17 1C8.2 1 1.5 7.6 1.5 15.8C1.5 26.5 13 38.5 16 42.6a1.2 1.2 0 0 0 2 0C21 38.5 32.5 26.5 32.5 15.8C32.5 7.6 25.8 1 17 1Z" fill="#e11d48" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
       <circle cx="17" cy="15.5" r="5.5" fill="#ffffff"/>
     </svg>
   </div>`,
   className: 'origin-pin-wrap',
-  iconSize: [34, 44],
-  iconAnchor: [17, 43],
-  popupAnchor: [0, -40],
+  iconSize: [22, 29],
+  iconAnchor: [11, 28],
+  popupAnchor: [0, -26],
 });
 
 function escapeHtml(v: unknown) {
@@ -132,7 +132,7 @@ function IsochroneFitter() {
   const { state } = useAppState();
   const map = useMap();
   const prev = useRef<string | null>(null);
-  const iso = state.analysisResult?.isochrones;
+  const iso = state.analysisResult?.isochrones ?? state.previewIsochrones ?? undefined;
   const sig = useMemo(() => JSON.stringify(iso?.features?.map((f) => f.properties?.value)) || '', [iso]);
   useEffect(() => {
     if (!iso?.features?.length) return;
@@ -390,8 +390,8 @@ export function HealthMap() {
         <MapUpdater />
         <MapClickHandler />
         <IsochroneFitter />
-        {state.showIsochrones && state.analysisResult?.isochrones && (
-          <SortedIsochrones data={state.analysisResult.isochrones} />
+        {state.showIsochrones && (state.analysisResult?.isochrones ?? state.previewIsochrones) && (
+          <SortedIsochrones data={(state.analysisResult?.isochrones ?? state.previewIsochrones)!} />
         )}
         {state.showFacilities && visibleFacilities.length > 0 && (
           <ClusteredFacilityMarkers facilities={visibleFacilities} />
@@ -404,17 +404,27 @@ export function HealthMap() {
       <MapLegend />
       <AnalysisErrorBanner />
 
-      {state.isAnalyzing && (
+      {state.isAnalyzing && !state.previewIsochrones && (
         <div
           role="status"
           aria-live="polite"
           className="absolute inset-0 bg-background/40 backdrop-blur-[2px] flex items-center justify-center z-[1200] cursor-progress"
         >
-          <div className="glass-panel p-6 flex flex-col items-center gap-3 text-center max-w-[260px]">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <span className="text-sm font-medium text-foreground">Analyzing accessibility…</span>
-            <span className="text-xs text-muted-foreground">Generating travel areas, then finding nearby healthcare facilities. This can take up to a minute.</span>
+          <div className="glass-panel p-5 flex flex-col items-center gap-2.5 text-center max-w-[240px]">
+            <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <span className="text-sm font-medium text-foreground">Generating travel areas…</span>
           </div>
+        </div>
+      )}
+
+      {state.isAnalyzing && state.previewIsochrones && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute top-3 left-14 z-[1100] bg-card/95 backdrop-blur-sm border border-border rounded-full shadow-lg pl-3 pr-4 py-2 flex items-center gap-2"
+        >
+          <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <span className="text-xs font-medium text-foreground">Finding nearby facilities…</span>
         </div>
       )}
     </div>

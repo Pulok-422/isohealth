@@ -298,8 +298,8 @@ body,
 
 .origin-pin {
   position: relative;
-  width: 34px;
-  height: 44px;
+  width: 22px;
+  height: 29px;
 }
 
 .origin-pin-svg {
@@ -314,9 +314,9 @@ body,
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 12px;
-  height: 5px;
-  margin-left: -6px;
+  width: 8px;
+  height: 3px;
+  margin-left: -4px;
   border-radius: 9999px;
   background: rgba(15, 23, 42, 0.3);
   filter: blur(1px);
@@ -326,9 +326,9 @@ body,
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 14px;
-  height: 14px;
-  margin: 0 0 -5px -7px;
+  width: 10px;
+  height: 10px;
+  margin: 0 0 -3px -5px;
   border-radius: 9999px;
   background: rgba(225, 29, 72, 0.35);
   animation: origin-pin-pulse 1.8s ease-out infinite;
@@ -341,7 +341,7 @@ body,
 
 @keyframes origin-pin-pulse {
   0% { transform: scale(0.6); opacity: 0.8; }
-  80%, 100% { transform: scale(3.2); opacity: 0; }
+  80%, 100% { transform: scale(2.8); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

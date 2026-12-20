@@ -242,7 +242,47 @@ interface RawFacilityFetchResult {
   attempts: ProviderAttempt[];
 }
 
-export async function fetchFacilities(
+const FACILITY_CACHE_TTL_MS = 15 * 60 * 1000;
+const facilityCache = new Map<
+  string,
+  { at: number; value: FacilityFetchResult }
+>();
+const facilityInFlight = new Map<
+  string,
+  Promise<FacilityFetchResult>
+>();
+
+export function fetchFacilities(
+  lat: number,
+  lon: number,
+  radius: number,
+  signal?: AbortSignal,
+): Promise<FacilityFetchResult> {
+  // ~11 m grid: identical re-clicks and "Retry" hit the cache, failures are never cached.
+  const key = `${lat.toFixed(4)},${lon.toFixed(4)},${radius}`;
+
+  const cached = facilityCache.get(key);
+  if (cached && Date.now() - cached.at < FACILITY_CACHE_TTL_MS) {
+    return Promise.resolve(cached.value);
+  }
+
+  const pending = facilityInFlight.get(key);
+  if (pending) return pending;
+
+  const request = fetchFacilitiesUncached(lat, lon, radius, signal)
+    .then((value) => {
+      facilityCache.set(key, { at: Date.now(), value });
+      return value;
+    })
+    .finally(() => {
+      facilityInFlight.delete(key);
+    });
+
+  facilityInFlight.set(key, request);
+  return request;
+}
+
+async function fetchFacilitiesUncached(
   lat: number,
   lon: number,
   radius: number,

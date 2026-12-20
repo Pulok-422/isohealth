@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { FeatureCollection } from 'geojson';
 import type {
   AppState,
   Facility,
@@ -16,6 +17,7 @@ import type {
 interface State extends AppState {
   facilities: Facility[];
   analysisResult: AnalysisResult | null;
+  previewIsochrones: FeatureCollection | null;
 }
 
 type Action =
@@ -54,6 +56,10 @@ type Action =
   | {
       type: 'SET_FACILITIES';
       payload: Facility[];
+    }
+  | {
+      type: 'SET_PREVIEW_ISOCHRONES';
+      payload: FeatureCollection | null;
     }
   | {
       type: 'SET_ANALYSIS_RESULT';
@@ -112,6 +118,7 @@ const initialState: State = {
   showIsochrones: true,
   facilities: [],
   analysisResult: null,
+  previewIsochrones: null,
 };
 
 function reducer(
@@ -174,10 +181,17 @@ function reducer(
         facilities: action.payload,
       };
 
+    case 'SET_PREVIEW_ISOCHRONES':
+      return {
+        ...state,
+        previewIsochrones: action.payload,
+      };
+
     case 'SET_ANALYSIS_RESULT':
       return {
         ...state,
         analysisResult: action.payload,
+        previewIsochrones: null,
       };
 
     case 'SET_ANALYZING':
@@ -211,6 +225,7 @@ function reducer(
         analysisPoint: null,
         originLabel: '',
         analysisResult: null,
+        previewIsochrones: null,
         facilities: [],
         analysisError: null,
       };
