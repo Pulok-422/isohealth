@@ -99,8 +99,11 @@ if (OVERPASS_ENDPOINTS.length === 0) OVERPASS_ENDPOINTS.push(...DEFAULT_OVERPASS
 
 const MAX_FACILITIES = 1000;
 const DEDUPE_TOLERANCE_METERS = 15;
-const PROVIDER_TIMEOUT_MS = 20_000;
-const TOTAL_TIMEOUT_MS = 55_000;
+const PROVIDER_TIMEOUT_MS = 14_000;
+const TOTAL_TIMEOUT_MS = 40_000;
+// Hedging: start the next mirror if the current one hasn't answered after this delay.
+const HEDGE_DELAY_MS = 1_500;
+const MAX_PARALLEL = 3;
 
 function createRequestId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -159,7 +162,7 @@ function buildFacilityQuery(
   radius: number,
 ): string {
   return `
-[out:json][timeout:25];
+[out:json][timeout:15];
 (
   nwr["amenity"~"^(hospital|clinic|pharmacy|doctors|dentist)$"](around:${radius},${lat},${lon});
   nwr["healthcare"~"^(hospital|clinic|pharmacy|doctor|doctors|centre|health_centre|dentist|laboratory)$"](around:${radius},${lat},${lon});
@@ -387,10 +390,12 @@ async function queryEndpoint(
   endpoint: string,
   query: string,
   timeoutMs: number,
+  outerSignal?: AbortSignal,
 ): Promise<ProviderResult> {
   const startedAt = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  outerSignal?.addEventListener('abort', () => controller.abort(), { once: true });
 
   try {
     let response: Response;
@@ -632,40 +637,59 @@ const handler: Handler = async (req, res) => {
     ...OVERPASS_ENDPOINTS.slice(0, startIndex),
   ];
 
-  for (const endpoint of orderedEndpoints) {
-    const elapsed = Date.now() - requestStartedAt;
-    const remaining = TOTAL_TIMEOUT_MS - elapsed;
+  // Race mirrors: staggered starts, first success wins, the rest are aborted.
+  const winner = await new Promise<ProviderResult | null>((resolve) => {
+    const controllers: AbortController[] = [];
+    let nextIndex = 0;
+    let inFlight = 0;
+    let settled = false;
+    let hedgeTimer: ReturnType<typeof setTimeout> | null = null;
 
-    if (remaining <= 1000) {
-      break;
-    }
+    const finish = (value: ProviderResult | null) => {
+      if (settled) return;
+      settled = true;
+      if (hedgeTimer) clearTimeout(hedgeTimer);
+      controllers.forEach((c) => c.abort());
+      resolve(value);
+    };
 
-    const endpointStartedAt = Date.now();
-    const timeoutMs = Math.min(
-      PROVIDER_TIMEOUT_MS,
-      remaining,
-    );
+    const launch = () => {
+      if (settled) return;
+      const remaining = TOTAL_TIMEOUT_MS - (Date.now() - requestStartedAt);
+      if (nextIndex >= orderedEndpoints.length || remaining <= 1000) {
+        if (inFlight === 0) finish(null);
+        return;
+      }
+      const endpoint = orderedEndpoints[nextIndex++];
+      const startedAt = Date.now();
+      const controller = new AbortController();
+      controllers.push(controller);
+      inFlight += 1;
 
-    try {
-      const result = await queryEndpoint(
-        endpoint,
-        query,
-        timeoutMs,
-      );
+      queryEndpoint(endpoint, query, Math.min(PROVIDER_TIMEOUT_MS, remaining), controller.signal)
+        .then((result) => {
+          attempts.push(result.attempt);
+          providerUsed = endpoint;
+          finish(result);
+        })
+        .catch((error) => {
+          if (settled) return;
+          attempts.push(getAttempt(error, endpoint, startedAt));
+          inFlight -= 1;
+          // A failed mirror immediately triggers the next one.
+          launch();
+        });
 
-      attempts.push(result.attempt);
-      rawResponse = result.response;
-      providerUsed = endpoint;
-      break;
-    } catch (error) {
-      attempts.push(
-        getAttempt(
-          error,
-          endpoint,
-          endpointStartedAt,
-        ),
-      );
-    }
+      if (inFlight < MAX_PARALLEL && nextIndex < orderedEndpoints.length) {
+        hedgeTimer = setTimeout(launch, HEDGE_DELAY_MS);
+      }
+    };
+
+    launch();
+  });
+
+  if (winner) {
+    rawResponse = winner.response;
   }
 
   if (!rawResponse) {
