@@ -408,7 +408,22 @@ function facilityUnavailableMessage(
     return 'The OpenStreetMap facility service is rate-limited. Please try again shortly.';
   }
 
-  return 'The OpenStreetMap facility service is temporarily unavailable. The travel area was generated, but OSM facilities could not be loaded.';
+  const detail =
+    error instanceof ApiError && error.attempts?.length
+      ? ` (${error.attempts
+          .map((a) => {
+            let host = a.provider;
+            try {
+              host = new URL(a.provider).host;
+            } catch {
+              /* keep raw */
+            }
+            return `${host}: ${a.message || a.outcome}`;
+          })
+          .join('; ')})`
+      : '';
+
+  return `The OpenStreetMap facility service is temporarily unavailable. The travel area was generated, but OSM facilities could not be loaded.${detail}`;
 }
 
 async function enrichWithMatrix(
