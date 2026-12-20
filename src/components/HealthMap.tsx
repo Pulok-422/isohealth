@@ -20,10 +20,26 @@ const ISOCHRONE_COLORS = [
 ];
 const ISOCHRONE_BORDERS = ['#fff59d', '#ffe082', '#ffb74d', '#ff8a65', '#ef5350', '#ad1457'];
 
-const BASEMAPS = {
-  positron: { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', label: 'Light', attribution: '&copy; CARTO' },
-  osm: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', label: 'OSM', attribution: '&copy; OpenStreetMap' },
-  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', label: 'Satellite', attribution: '&copy; Esri' },
+interface BasemapDef {
+  url: string;
+  label: string;
+  attribution: string;
+  maxNativeZoom?: number;
+  // Optional transparent overlay (e.g. place labels) drawn above the base tiles
+  overlayUrl?: string;
+}
+
+// All basemaps below are keyless — no API key or account required.
+const BASEMAPS: Record<'light' | 'osm' | 'satellite', BasemapDef> = {
+  light: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    overlayUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    label: 'Light',
+    attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors',
+    maxNativeZoom: 16,
+  },
+  osm: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', label: 'OSM', attribution: '&copy; OpenStreetMap contributors', maxNativeZoom: 19 },
+  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', label: 'Satellite', attribution: 'Tiles &copy; Esri', maxNativeZoom: 19 },
 };
 
 const TYPE_ICONS: Record<FacilityType, string> = {
@@ -254,21 +270,27 @@ function SortedIsochrones({ data }: { data: any }) {
 
 function BasemapSwitcher({ basemap }: { basemap: keyof typeof BASEMAPS }) {
   const map = useMap();
-  const layerRef = useRef<L.TileLayer | null>(null);
   useEffect(() => {
-    if (layerRef.current) {
-      map.removeLayer(layerRef.current);
-      layerRef.current = null;
-    }
     const bm = BASEMAPS[basemap];
-    const layer = L.tileLayer(bm.url, { attribution: bm.attribution });
-    layer.addTo(map);
-    layerRef.current = layer;
+    const layers: L.TileLayer[] = [];
+    const base = L.tileLayer(bm.url, {
+      attribution: bm.attribution,
+      maxNativeZoom: bm.maxNativeZoom,
+      maxZoom: 19,
+    });
+    base.addTo(map);
+    layers.push(base);
+    if (bm.overlayUrl) {
+      const overlay = L.tileLayer(bm.overlayUrl, {
+        maxNativeZoom: bm.maxNativeZoom,
+        maxZoom: 19,
+        pane: 'shadowPane',
+      });
+      overlay.addTo(map);
+      layers.push(overlay);
+    }
     return () => {
-      if (layerRef.current) {
-        map.removeLayer(layerRef.current);
-        layerRef.current = null;
-      }
+      layers.forEach((l) => map.removeLayer(l));
     };
   }, [basemap, map]);
   return null;
@@ -337,7 +359,7 @@ function FloatingMapControl({
 
 export function HealthMap() {
   const { state } = useAppState();
-  const [basemap, setBasemap] = useState<keyof typeof BASEMAPS>('positron');
+  const [basemap, setBasemap] = useState<keyof typeof BASEMAPS>('light');
 
   const visibleFacilities = state.facilities;
 
