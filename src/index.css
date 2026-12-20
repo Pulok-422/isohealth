@@ -4,6 +4,12 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 @layer base {
   :root {
     --background: 0 0% 98%;
@@ -96,15 +102,15 @@
   }
 
   .panel-tab {
-    @apply px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer;
+    @apply flex-1 px-3 py-1.5 text-xs font-medium text-center rounded-md transition-all cursor-pointer;
   }
 
   .panel-tab-active {
-    @apply bg-primary/10 text-primary;
+    @apply bg-card text-primary shadow-sm;
   }
 
   .panel-tab-inactive {
-    @apply text-muted-foreground hover:text-foreground hover:bg-secondary;
+    @apply text-muted-foreground hover:text-foreground;
   }
 
   .pulse-dot {
@@ -256,4 +262,91 @@
 
 .leaflet-popup-content {
   margin: 12px 14px !important;
+}
+
+
+/* Cluster bubbles: neutral slate so they don't compete with facility colours or the travel-area ramp */
+.facility-cluster-wrap {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.facility-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e293b;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+  transition: transform 0.12s ease;
+}
+
+.facility-cluster-wrap:hover .facility-cluster {
+  transform: scale(1.1);
+}
+
+/* Selected origin: map pin */
+.origin-pin-wrap {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.origin-pin {
+  position: relative;
+  width: 34px;
+  height: 44px;
+}
+
+.origin-pin-svg {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.35));
+  transform-origin: 50% 100%;
+  animation: origin-pin-drop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.origin-pin-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 12px;
+  height: 5px;
+  margin-left: -6px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.3);
+  filter: blur(1px);
+}
+
+.origin-pin-pulse {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  margin: 0 0 -5px -7px;
+  border-radius: 9999px;
+  background: rgba(225, 29, 72, 0.35);
+  animation: origin-pin-pulse 1.8s ease-out infinite;
+}
+
+@keyframes origin-pin-drop {
+  0% { transform: translateY(-14px) scale(0.9); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes origin-pin-pulse {
+  0% { transform: scale(0.6); opacity: 0.8; }
+  80%, 100% { transform: scale(3.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .origin-pin-svg,
+  .origin-pin-pulse {
+    animation: none;
+  }
 }

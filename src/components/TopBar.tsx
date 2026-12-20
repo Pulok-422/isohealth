@@ -199,7 +199,7 @@ export function TopBar() {
     toast.success('Analysis cleared');
   };
 
-  const contextText = useMemo(() => {
+  const contextParts = useMemo(() => {
     const parts: string[] = [];
 
     if (state.analysisPoint) {
@@ -225,7 +225,7 @@ export function TopBar() {
       parts.push('Analyzing...');
     }
 
-    return parts.join(' • ');
+    return parts;
   }, [
     state.analysisPoint,
     state.transportProfile,
@@ -252,9 +252,20 @@ export function TopBar() {
             <span className="text-sm font-semibold text-foreground tracking-tight">
               isoHealth
             </span>
-            <span className="text-[10px] text-muted-foreground truncate max-w-[220px] sm:max-w-[320px] md:max-w-[420px]">
-              {contextText}
-            </span>
+            <div className="mt-1 flex items-center gap-1 min-w-0 max-w-[220px] sm:max-w-[360px] md:max-w-[520px]">
+              {contextParts.map((part, i) => (
+                <span
+                  key={`${part}-${i}`}
+                  className={`text-[10px] leading-4 truncate ${
+                    i === 0
+                      ? 'text-muted-foreground min-w-0 shrink'
+                      : 'px-1.5 rounded-full bg-secondary text-secondary-foreground font-medium shrink-0 whitespace-nowrap'
+                  }`}
+                >
+                  {part}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -264,8 +275,9 @@ export function TopBar() {
               size="sm"
               type="button"
               onClick={() => setSearchOpen((prev) => !prev)}
-              className="h-9 w-9 p-0 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border shadow-none"
+              className="h-9 w-9 p-0 rounded-lg bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground border-0 shadow-none"
               title="Search location"
+              aria-label="Search location"
             >
               <Search className="w-4 h-4" />
             </Button>
@@ -341,8 +353,9 @@ export function TopBar() {
             size="sm"
             type="button"
             onClick={handleReset}
-            className="h-9 w-9 p-0 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border shadow-none"
+            className="h-9 w-9 p-0 rounded-lg bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground border-0 shadow-none"
             title="Reset analysis"
+            aria-label="Reset analysis"
           >
             <RotateCcw className="w-4 h-4" />
           </Button>

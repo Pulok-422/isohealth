@@ -10,16 +10,8 @@ import { AlertTriangle, Layers, X } from 'lucide-react';
 import { MapLegend } from '@/components/MapLegend';
 import type { Facility } from '@/types/health';
 import { FACILITY_TYPE_LABELS, facilityColor } from '@/lib/facilityStyles';
-
-const ISOCHRONE_COLORS = [
-  'rgba(255, 245, 157, 0.60)',
-  'rgba(255, 224, 130, 0.60)',
-  'rgba(255, 183, 77, 0.60)',
-  'rgba(255, 138, 101, 0.60)',
-  'rgba(239, 83, 80, 0.60)',
-  'rgba(173, 20, 87, 0.60)',
-];
-const ISOCHRONE_BORDERS = ['#fff59d', '#ffe082', '#ffb74d', '#ff8a65', '#ef5350', '#ad1457'];
+import { bandColor, ISOCHRONE_FILL_OPACITY } from '@/lib/isochroneStyles';
+import { MapSummaryCard } from '@/components/MapSummaryCard';
 
 interface BasemapDef {
   url: string;
@@ -56,15 +48,18 @@ function createFacilityIcon(facility: Facility) {
 }
 
 const selectedLocationIcon = L.divIcon({
-  html: `<div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">
-    <style>@keyframes ulp{0%{transform:scale(0.9);opacity:.85}70%{transform:scale(2.3);opacity:0}100%{transform:scale(2.3);opacity:0}}</style>
-    <div style="position:absolute;width:18px;height:18px;border-radius:9999px;background:rgba(220,38,38,0.35);animation:ulp 1.6s ease-out infinite;"></div>
-    <div style="position:absolute;width:14px;height:14px;background:#dc2626;border:3px solid #fff;border-radius:9999px;box-shadow:0 0 0 2px rgba(220,38,38,0.25),0 3px 10px rgba(0,0,0,0.35);"></div>
+  html: `<div class="origin-pin">
+    <span class="origin-pin-pulse"></span>
+    <span class="origin-pin-shadow"></span>
+    <svg class="origin-pin-svg" width="34" height="44" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M17 1C8.2 1 1.5 7.6 1.5 15.8C1.5 26.5 13 38.5 16 42.6a1.2 1.2 0 0 0 2 0C21 38.5 32.5 26.5 32.5 15.8C32.5 7.6 25.8 1 17 1Z" fill="#e11d48" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="17" cy="15.5" r="5.5" fill="#ffffff"/>
+    </svg>
   </div>`,
-  className: '',
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-  popupAnchor: [0, -12],
+  className: 'origin-pin-wrap',
+  iconSize: [34, 44],
+  iconAnchor: [17, 43],
+  popupAnchor: [0, -40],
 });
 
 function escapeHtml(v: unknown) {
@@ -184,11 +179,12 @@ function ClusteredFacilityMarkers({ facilities }: { facilities: Facility[] }) {
           disableClusteringAtZoom: 14,
           iconCreateFunction: (c: any) => {
             const count = c.getChildCount();
+            const size = count < 10 ? 26 : count < 100 ? 32 : 38;
             return L.divIcon({
-              html: `<div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:hsl(210,80%,45%);color:#fff;border-radius:50%;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,0.2);border:2px solid #fff;">${count}</div>`,
-              className: '',
-              iconSize: [36, 36],
-              iconAnchor: [18, 18],
+              html: `<div class="facility-cluster" style="width:${size}px;height:${size}px;">${count}</div>`,
+              className: 'facility-cluster-wrap',
+              iconSize: [size, size],
+              iconAnchor: [size / 2, size / 2],
             });
           },
         })
@@ -244,16 +240,19 @@ function SortedIsochrones({ data }: { data: any }) {
     <>
       {prepared.desc.map((feature: any, i: number) => {
         const value = Number(feature?.properties?.value);
-        const idx = Math.max(0, Math.min(prepared.asc.indexOf(value), ISOCHRONE_COLORS.length - 1));
+        const rank = Math.max(0, prepared.asc.indexOf(value));
+        const color = bandColor(rank, prepared.asc.length);
         return (
           <GeoJSON
             key={`iso-${value}-${i}`}
             data={feature}
             style={{
-              fillColor: ISOCHRONE_COLORS[idx],
-              color: ISOCHRONE_BORDERS[idx],
+              fillColor: color,
+              color,
               weight: 1.5,
-              fillOpacity: 0.45,
+              opacity: 0.9,
+              fillOpacity: ISOCHRONE_FILL_OPACITY,
+              lineJoin: 'round',
             }}
           />
         );
@@ -401,6 +400,7 @@ export function HealthMap() {
       </MapContainer>
 
       <FloatingMapControl basemap={basemap} setBasemap={setBasemap} />
+      <MapSummaryCard />
       <MapLegend />
       <AnalysisErrorBanner />
 

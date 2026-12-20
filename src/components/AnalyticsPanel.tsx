@@ -17,13 +17,8 @@ export function AnalyticsPanel() {
 
   return (
     <div className="h-full flex flex-col bg-card/50 backdrop-blur-xl border-l border-border">
-      {/* Tagline */}
-      <div className="px-4 py-2 border-b border-border bg-primary/[0.03]">
-        <p className="text-[10px] text-muted-foreground leading-relaxed">
-          Accessibility analysis for healthcare services using location-based insights
-        </p>
-      </div>
-      <div className="flex items-center gap-1 px-3 py-2 border-b border-border overflow-x-auto">
+      <div className="px-3 py-3 border-b border-border">
+       <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -35,6 +30,7 @@ export function AnalyticsPanel() {
             {tab.label}
           </button>
         ))}
+       </div>
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col">
@@ -58,10 +54,7 @@ export function AnalyticsPanel() {
 
         {state.activeTab === 'settings' && <StickyAnalyzeButton />}
 
-        <div className="border-t border-border px-4 py-3 text-center">
-          <p className="text-[10px] text-muted-foreground leading-relaxed mb-2">
-            This tool does not store user location, analysis results, or personal data. All analysis is processed temporarily for map display and export.
-          </p>
+        <div className="border-t border-border px-4 py-2.5 text-center">
           <a
             href="https://hasibulahmedpulok.vercel.app/"
             target="_blank"

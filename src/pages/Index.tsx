@@ -5,7 +5,7 @@ import { AnalyticsPanel } from '@/components/AnalyticsPanel';
 
 function IndexContent() {
   return (
-    <div className="h-screen flex flex-col overflow-hidden">
+    <div className="h-screen flex flex-col overflow-hidden" style={{ height: '100dvh' }}>
       <TopBar />
       <div className="flex-1 flex overflow-hidden">
         {/* Map - 70% */}
